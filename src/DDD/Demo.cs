@@ -165,7 +165,11 @@ internal static class Demo
             Pkg(manager, "VLC media player", "VideoLAN.VLC", "3.0.23", ""),
             Pkg(manager, "Git", "Git.Git", "2.53.0", "2.54.0", pin: DDD.Core.Packages.PinKind.Pinning),
             Pkg(manager, "Python 3.13", "Python.Python.3.13", "3.13.9", "3.13.11", pin: DDD.Core.Packages.PinKind.Gating, pinnedVersion: "3.13.*"),
-            Pkg(manager, "TreeSize Free", "JAMSoftware.TreeSize.Free", "9.5.1", "9.6.0", pin: DDD.Core.Packages.PinKind.Blocking),
+            Pkg(manager, "Node.js LTS", "OpenJS.NodeJS.LTS", "24.11.0", "26.0.0", pin: DDD.Core.Packages.PinKind.Gating, pinnedVersion: "24.*"),
+            Pkg(manager, "Example Backup Agent", "Example.BackupAgent", "5.2.0", "6.0.0", pin: DDD.Core.Packages.PinKind.Blocking),
+            Pkg(manager, "Visual Studio Code", "Microsoft.VisualStudioCode", "1.112.0", ""),
+            Pkg(manager, "KeePassXC", "KeePassXCTeam.KeePassXC", "2.7.12", "", pin: DDD.Core.Packages.PinKind.Pinning),
+            Pkg(manager, "Windows Terminal", "Microsoft.WindowsTerminal", "1.24.3", "1.24.4", source: "msstore"),
             Pkg(manager, "Example Game Launcher", @"ARP\Machine\X64\Example Launcher", "4.2", "", source: ""),
         ]
         :
@@ -174,7 +178,31 @@ internal static class Demo
             Pkg(manager, "ffmpeg", "ffmpeg", "8.0.1", "", source: "chocolatey"),
             Pkg(manager, "nodejs-lts", "nodejs-lts", "24.11.0", "24.12.0", source: "chocolatey", pin: DDD.Core.Packages.PinKind.Pinning, pinnedVersion: "24.11.0"),
             Pkg(manager, "python3", "python3", "3.14.1", "", source: "chocolatey"),
+            Pkg(manager, "git", "git", "2.53.0", "2.54.0", source: "chocolatey"),
+            Pkg(manager, "everything", "everything", "1.4.1.1028", "1.4.1.1029", source: "chocolatey"),
+            Pkg(manager, "sysinternals", "sysinternals", "2026.10.14", "", source: "chocolatey"),
+            Pkg(manager, "yt-dlp", "yt-dlp", "2026.11.20", "2026.12.03", source: "chocolatey"),
         ];
+
+    /// <summary>A made-up "winget show" / "choco info" for the details pane.</summary>
+    public static string Show(DDD.Core.Packages.PackageInfo p)
+    {
+        if (!p.Manageable)
+            return "winget lists this app because it is installed, but no winget source has it, so winget can't upgrade it.";
+        string version = p.Available.Length > 0 ? p.Available : p.Version;
+        return p.Manager == DDD.Core.Packages.WingetManager.ManagerName
+            ? $"Found {p.Name} [{p.Id}]\nVersion: {version}\nPublisher: Example Publisher\nPublisher Url: https://example.com\n"
+              + "Author: Example Publisher\n"
+              + $"Description: Made-up package details for the demo: winget show prints the publisher, license, homepage and release notes here.\n"
+              + $"Homepage: https://example.com/{p.Id.ToLowerInvariant()}\nLicense: Example License\n"
+              + $"Release Notes:\n- Fixed a crash when opening very large files\n- Faster start-up\n- Updated translations\n"
+              + $"Installer:\n  Installer Type: inno\n  Installer Url: https://example.com/download/{p.Id.ToLowerInvariant()}-{version}-x64.exe"
+            : $"{p.Id} {version} [Approved]\n Title: {p.Name} | Published: 2026-11-28\n Package approved by an example moderator.\n"
+              + $" Number of Downloads: 1234567 | Downloads for this version: 4321\n Package url https://community.chocolatey.org/packages/{p.Id}\n"
+              + $" Tags: example demo\n Software Site: https://example.com\n Summary: Made-up package details for the demo.\n"
+              + $" Description: choco info prints the package's summary, links and release notes here.\n"
+              + $" Release Notes: https://example.com/{p.Id}/releases/{version}";
+    }
 
     public static List<DDD.Core.Packages.PackageInfo> Search(string manager, string query) =>
     [

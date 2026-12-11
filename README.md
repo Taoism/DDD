@@ -61,6 +61,10 @@ is installed, DDD adds a tab for each one:
 - The details pane shows `winget show` / `choco info` (publisher, homepage, release notes), and after an
   install or upgrade it shows the package manager's output.
 
+![winget: installed apps with upgrades and pins](screenshots/winget.png)
+
+![Chocolatey: the same for Chocolatey packages](screenshots/chocolatey.png)
+
 winget runs as you, and installers that need administrator rights ask for them. Chocolatey needs administrator
 rights: one prompt for the whole run (also for pinning and unpinning).
 
@@ -89,7 +93,10 @@ is already current is marked Optional. Turn it off to recommend the highest vers
 
 - **App**: press **Scan for updates** (F5), select a line to read what it fixes, then **Download**,
   **Details page** or **Release notes**. **⋯ › Export report** saves an HTML or JSON report.
-  `DDD.exe --scan` scans at start; `DDD.exe --demo` shows a made-up PC (used for these screenshots).
+  `DDD.exe --scan` scans at start; `DDD.exe --demo` shows a made-up PC with made-up winget and Chocolatey
+  packages (used for these screenshots): nothing is read from this PC, nothing is installed, and its settings
+  aren't saved. `--tab updates|devices|winget|chocolatey` opens that tab, `--select TEXT` (demo) selects a
+  device or package ID, `--about` opens About.
 - **Command line**:
   ```
   ddd-cli scan [--all] [--json] [--html FILE] [--no-wu] [--no-catalog] [--no-nvidia] [--no-oem]

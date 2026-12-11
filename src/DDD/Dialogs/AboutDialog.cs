@@ -39,6 +39,7 @@ public sealed class AboutDialog : DialogWindow
             Label("Sources: Windows Update, the Microsoft Update Catalog, NVIDIA, and the Dell, HP and Lenovo catalogs. " +
                   "For other board makers it links the BIOS support page."),
             Label("With \"Prefer maker's drivers\" on, the PC maker's or chip maker's driver is recommended over Windows Update's."),
+            Label("With winget or Chocolatey installed, it also lists, upgrades and pins the apps they manage."),
             Label("Always read the vendor's notes before flashing a BIOS.", muted: true));
 
         var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*"), ColumnSpacing = 22 };

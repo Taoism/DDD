@@ -29,6 +29,12 @@ public sealed partial class MainWindow : Window
     {
     }
 
+    /// <summary>--tab: the tab shown first (updates, devices, winget, chocolatey).</summary>
+    public string? StartTab { get; init; }
+
+    /// <summary>--select: in the demo, the line selected first (a device name or package ID).</summary>
+    public string? StartSelection { get; init; }
+
     public MainWindow(Settings settings, bool scanOnOpen, bool demo, bool aboutOnOpen = false)
     {
         _settings = settings;
@@ -89,11 +95,14 @@ public sealed partial class MainWindow : Window
             RefreshFindings();
             DownloadStatusText.Text = "1 ready to install · 1 downloading · 1 installed";
             FindingsGrid.SelectedItem = FindingsGrid.ItemsSource?.OfType<FindingRow>()
-                .FirstOrDefault(r => r.Source == "NVIDIA") ?? FindingsGrid.SelectedItem;
+                .FirstOrDefault(r => StartSelection != null ? r.Device.Contains(StartSelection, StringComparison.OrdinalIgnoreCase) : r.Source == "NVIDIA")
+                ?? FindingsGrid.SelectedItem;
+            ShowStartTab();
             if (_aboutOnOpen)
                 await new AboutDialog().ShowDialog<bool>(this);
             return;
         }
+        ShowStartTab();
         await LoadInventoryAsync();
         if (_scanOnOpen)
             await ScanAsync();
@@ -494,6 +503,20 @@ public sealed partial class MainWindow : Window
             view.Changed += (_, _) => tab.Header = view.UpgradeCount > 0 ? $"{manager.Name} ({view.UpgradeCount})" : manager.Name;
             Tabs.Items.Add(tab);
         }
+    }
+
+    private void ShowStartTab()
+    {
+        if (string.IsNullOrWhiteSpace(StartTab))
+            return;
+        var tab = Tabs.Items.OfType<TabItem>().FirstOrDefault(t =>
+            (t.Content is PackagesView v ? v.Manager.Name : t.Name?.Replace("Tab", "", StringComparison.Ordinal) ?? "")
+                .Equals(StartTab, StringComparison.OrdinalIgnoreCase));
+        if (tab == null)
+            return;
+        if (tab.Content is PackagesView view && StartSelection != null)
+            view.SelectOnLoad = StartSelection;
+        Tabs.SelectedItem = tab;
     }
 
     private async void OnTabChanged(object? sender, SelectionChangedEventArgs e)

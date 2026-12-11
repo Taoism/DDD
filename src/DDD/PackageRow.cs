@@ -43,7 +43,8 @@ public sealed class PackageRow(PackageInfo package, bool installed) : INotifyPro
     {
         DDD.Core.Packages.PinKind.Gating => Package.PinnedVersion,
         DDD.Core.Packages.PinKind.None => "",
-        _ => Package.PinText,
+        DDD.Core.Packages.PinKind.Blocking => "blocked",
+        _ => "pinned", // a Chocolatey pin's version is in the details pane
     };
 
     /// <summary>Upgrade packages with an ordinary pin too (the tab's "Include pinned").</summary>

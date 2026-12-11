@@ -50,6 +50,9 @@ public sealed partial class PackagesView : UserControl
 
     private bool IncludePinned => IncludePinnedCheck.IsChecked == true;
 
+    /// <summary>The package (ID) selected once the list is read: --select, for screenshots.</summary>
+    public string? SelectOnLoad { get; set; }
+
     /// <summary>Packages with an upgrade, once listed (for the tab header).</summary>
     public int UpgradeCount => _installed.Count(r => r.CanAct);
 
@@ -98,6 +101,12 @@ public sealed partial class PackagesView : UserControl
         }
         RefreshGrid();
         Changed?.Invoke(this, EventArgs.Empty);
+        if (SelectOnLoad is { } id)
+        {
+            SelectOnLoad = null;
+            PackagesGrid.SelectedItem = (PackagesGrid.ItemsSource as IEnumerable<PackageRow>)?
+                .FirstOrDefault(r => r.Id.Equals(id, StringComparison.OrdinalIgnoreCase));
+        }
     }
 
     private void ShowCounts()
@@ -318,7 +327,7 @@ public sealed partial class PackagesView : UserControl
         DetailInfo.Text = "Asking " + Manager.Name + "…";
         try
         {
-            string info = _demo ? "Made-up package for the demo." : await Task.Run(() => Manager.ShowAsync(row.Package, cts.Token), cts.Token);
+            string info = _demo ? Demo.Show(row.Package) : await Task.Run(() => Manager.ShowAsync(row.Package, cts.Token), cts.Token);
             if (ReferenceEquals(Current, row))
                 DetailInfo.Text = info.Length > 0 ? Core.TextTools.Cut(info, 6000) : "No details.";
         }

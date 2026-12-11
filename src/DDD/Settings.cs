@@ -31,6 +31,16 @@ public sealed class Settings
     public bool Maximized { get; set; }
     public double? DetailWidth { get; set; }
 
+    /// <summary>The demo's settings: shown but never written.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool Throwaway { get; private init; }
+
+    /// <summary>
+    /// Settings for DDD.exe --demo: the defaults (dark), so screenshots look the same on every PC,
+    /// at a fixed size, opened where DDD was last placed. Nothing the demo changes is saved.
+    /// </summary>
+    public static Settings ForDemo(Settings real) => new() { X = real.X, Y = real.Y, Width = 1520, Height = 960, Theme = "Dark", Throwaway = true };
+
     private static readonly JsonSerializerOptions Options = new() { WriteIndented = true };
 
     public static string FilePath { get; } = Path.Combine(DDD.Core.AppPaths.SettingsFolder, "settings.json");
@@ -51,6 +61,8 @@ public sealed class Settings
 
     public void Save()
     {
+        if (Throwaway)
+            return;
         try
         {
             Directory.CreateDirectory(Path.GetDirectoryName(FilePath)!);

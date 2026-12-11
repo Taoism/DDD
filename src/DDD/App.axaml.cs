@@ -39,17 +39,29 @@ public sealed class App : Application
         };
     }
 
+    /// <summary>The argument after <paramref name="name"/>, if any.</summary>
+    private static string? Value(string[] args, string name)
+    {
+        int i = Array.FindIndex(args, a => a.Equals(name, StringComparison.OrdinalIgnoreCase));
+        return i >= 0 && i + 1 < args.Length ? args[i + 1] : null;
+    }
+
     public override void OnFrameworkInitializationCompleted()
     {
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
-            var settings = Settings.Load();
-            ApplyTheme(settings.Theme);
             string[] args = desktop.Args ?? [];
+            bool demo = args.Contains("--demo", StringComparer.OrdinalIgnoreCase);
+            var settings = demo ? Settings.ForDemo(Settings.Load()) : Settings.Load();
+            ApplyTheme(settings.Theme);
             desktop.MainWindow = new MainWindow(settings,
                 scanOnOpen: args.Contains("--scan", StringComparer.OrdinalIgnoreCase),
-                demo: args.Contains("--demo", StringComparer.OrdinalIgnoreCase),
-                aboutOnOpen: args.Contains("--about", StringComparer.OrdinalIgnoreCase));
+                demo: demo,
+                aboutOnOpen: args.Contains("--about", StringComparer.OrdinalIgnoreCase))
+            {
+                StartTab = Value(args, "--tab"),
+                StartSelection = Value(args, "--select"),
+            };
         }
         base.OnFrameworkInitializationCompleted();
     }
