@@ -1,0 +1,144 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="using:DDD"
+             x:Class="DDD.PackagesView">
+
+  <UserControl.Resources>
+    <StreamGeometry x:Key="PkgIconScan">M12 4a8 8 0 0 1 7.4 5h-2.2A6 6 0 0 0 6.3 10.2L8.5 12.4H2V5.9l2.9 2.9A8 8 0 0 1 12 4Zm7.1 9.6L22 12.1v6.5h-6.5l2.2-2.2A6 6 0 0 1 6.8 15H4.6A8 8 0 0 0 19.1 13.6Z</StreamGeometry>
+    <StreamGeometry x:Key="PkgIconInstall">M5 3h14a1 1 0 0 1 1 1v9h-2V5H6v14h6v2H5a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Zm12.6 11 1.4 1.4-4.3 4.3-2.7-2.7 1.4-1.4 1.3 1.3ZM8 8h8v2H8Zm0 4h5v2H8Z</StreamGeometry>
+    <StreamGeometry x:Key="PkgIconPin">M16 12V4h1V2H7v2h1v8l-2 2v2h5.2v6h1.6v-6H18v-2Z</StreamGeometry>
+    <StreamGeometry x:Key="PkgIconSearch">M10 3a7 7 0 0 1 5.6 11.2l5.1 5.1-1.4 1.4-5.1-5.1A7 7 0 1 1 10 3Zm0 2a5 5 0 1 0 0 10a5 5 0 0 0 0-10Z</StreamGeometry>
+  </UserControl.Resources>
+
+  <Grid ColumnDefinitions="*,6,430">
+    <Border Classes="panel">
+      <DockPanel>
+        <Border DockPanel.Dock="Top" Classes="toolbar" Padding="10,8">
+          <Grid ColumnDefinitions="Auto,Auto,Auto,Auto,Auto,*,Auto,Auto" RowDefinitions="Auto,Auto">
+            <Button x:Name="RefreshButton" Click="OnRefreshClick" Margin="0,0,8,0" ToolTip.Tip="Read the installed packages and their newer versions again">
+              <StackPanel Orientation="Horizontal" Spacing="6">
+                <PathIcon Data="{StaticResource PkgIconScan}" Width="14" Height="14" />
+                <TextBlock x:Name="RefreshText" Text="Installed" />
+              </StackPanel>
+            </Button>
+            <Button Grid.Column="1" x:Name="UpgradeAllButton" Classes="accent" Click="OnUpgradeAllClick" IsEnabled="False" Margin="0,0,8,0">
+              <StackPanel Orientation="Horizontal" Spacing="6">
+                <PathIcon Data="{StaticResource PkgIconInstall}" Width="14" Height="14" Foreground="White" />
+                <TextBlock x:Name="UpgradeAllText" Text="Upgrade all" />
+              </StackPanel>
+            </Button>
+            <Button Grid.Column="2" x:Name="ActSelectedButton" Click="OnActSelectedClick" IsEnabled="False" Margin="0,0,12,0">
+              <TextBlock x:Name="ActSelectedText" Text="Upgrade selected" />
+            </Button>
+            <CheckBox Grid.Column="3" x:Name="UpgradesOnlyCheck" Content="Only upgrades" Margin="0,0,12,0" IsCheckedChanged="OnFilterChanged"
+                      ToolTip.Tip="Show only packages with a newer version" />
+            <CheckBox Grid.Column="4" x:Name="IncludePinnedCheck" Content="Include pinned" Margin="0,0,12,0" IsCheckedChanged="OnIncludePinnedChanged" />
+            <TextBlock Grid.Row="1" Grid.ColumnSpan="8" x:Name="StatusText" Classes="muted" FontSize="12" TextTrimming="CharacterEllipsis" Margin="2,7,0,0"
+                       ToolTip.Tip="{Binding $self.Text}" />
+            <TextBox Grid.Column="6" x:Name="QueryBox" Width="200" Margin="0,0,8,0" KeyDown="OnQueryKeyDown" TextChanged="OnQueryChanged" />
+            <Button Grid.Column="7" x:Name="SearchButton" Click="OnSearchClick">
+              <StackPanel Orientation="Horizontal" Spacing="6">
+                <PathIcon Data="{StaticResource PkgIconSearch}" Width="14" Height="14" />
+                <TextBlock Text="Search" />
+              </StackPanel>
+            </Button>
+          </Grid>
+        </Border>
+        <Panel>
+          <DataGrid x:Name="PackagesGrid" IsReadOnly="True" SelectionMode="Extended" AutoGenerateColumns="False"
+                    BorderThickness="0" CanUserSortColumns="True" SelectionChanged="OnSelectionChanged">
+            <DataGrid.Columns>
+              <DataGridTemplateColumn Header="Status" Width="160" SortMemberPath="StatusOrder" x:DataType="local:PackageRow">
+                <DataGridTemplateColumn.CellTemplate>
+                  <DataTemplate x:DataType="local:PackageRow">
+                    <StackPanel Orientation="Horizontal" Spacing="8" Margin="10,0,0,0" VerticalAlignment="Center">
+                      <Ellipse Width="9" Height="9" Fill="{Binding StatusBrush}" VerticalAlignment="Center" />
+                      <TextBlock Text="{Binding StatusText}" Foreground="{Binding StatusBrush}" VerticalAlignment="Center" FontSize="12.5" />
+                    </StackPanel>
+                  </DataTemplate>
+                </DataGridTemplateColumn.CellTemplate>
+              </DataGridTemplateColumn>
+              <DataGridTextColumn Header="Name" Binding="{Binding Name}" Width="2*" x:DataType="local:PackageRow" />
+              <DataGridTextColumn Header="ID" Binding="{Binding Id}" Width="2*" x:DataType="local:PackageRow" />
+              <DataGridTextColumn Header="Version" Binding="{Binding Version}" Width="130" x:DataType="local:PackageRow" />
+              <DataGridTextColumn Header="Available" Binding="{Binding Available}" Width="130" x:DataType="local:PackageRow" />
+              <DataGridTextColumn Header="Pin" Binding="{Binding PinText}" Width="90" x:DataType="local:PackageRow" />
+              <DataGridTextColumn Header="Source" Binding="{Binding Source}" Width="100" x:DataType="local:PackageRow" />
+            </DataGrid.Columns>
+            <DataGrid.ContextMenu>
+              <ContextMenu>
+                <MenuItem x:Name="ActMenuItem" Header="Upgrade" Click="OnActSelectedClick" />
+                <Separator x:Name="PinSeparator" />
+                <MenuItem x:Name="PinMenuItem" Header="Pin (leave out of Upgrade all)" Tag="Pinning" Click="OnPinSelectedClick" />
+                <MenuItem x:Name="BlockMenuItem" Header="Pin and block all upgrades" Tag="Blocking" Click="OnPinSelectedClick" />
+                <MenuItem x:Name="GateMenuItem" Header="Pin to versions…" Tag="Gating" Click="OnPinSelectedClick" />
+                <MenuItem x:Name="UnpinMenuItem" Header="Unpin" Tag="None" Click="OnPinSelectedClick" />
+                <Separator />
+                <MenuItem Header="Copy ID" Click="OnCopyIdClick" />
+              </ContextMenu>
+            </DataGrid.ContextMenu>
+          </DataGrid>
+          <StackPanel x:Name="EmptyState" VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="10" MaxWidth="460">
+            <TextBlock x:Name="EmptyTitle" FontSize="17" FontWeight="SemiBold" HorizontalAlignment="Center" />
+            <TextBlock x:Name="EmptyText" Classes="muted" TextWrapping="Wrap" TextAlignment="Center" />
+          </StackPanel>
+        </Panel>
+      </DockPanel>
+    </Border>
+
+    <GridSplitter Grid.Column="1" ResizeDirection="Columns" />
+
+    <Border Grid.Column="2" Classes="panel">
+      <Panel>
+        <TextBlock x:Name="DetailEmpty" Classes="muted" TextWrapping="Wrap" Margin="18" VerticalAlignment="Top"
+                   Text="Select a package to see what it is and what changed." />
+        <ScrollViewer x:Name="DetailPane" IsVisible="False" HorizontalScrollBarVisibility="Disabled">
+          <StackPanel Margin="18,16,18,18" Spacing="10">
+            <SelectableTextBlock x:Name="DetailTitle" FontSize="17" FontWeight="SemiBold" TextWrapping="Wrap" />
+            <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto">
+              <TextBlock Classes="muted" Text="ID" Margin="0,0,14,4" />
+              <SelectableTextBlock Grid.Column="1" x:Name="FactId" Classes="mono" TextWrapping="Wrap" Margin="0,0,0,4" />
+              <TextBlock Grid.Row="1" Classes="muted" Text="Version" Margin="0,0,14,4" />
+              <SelectableTextBlock Grid.Row="1" Grid.Column="1" x:Name="FactVersion" Classes="mono" TextWrapping="Wrap" Margin="0,0,0,4" />
+              <TextBlock Grid.Row="2" Classes="muted" Text="Available" Margin="0,0,14,4" />
+              <SelectableTextBlock Grid.Row="2" Grid.Column="1" x:Name="FactAvailable" Classes="mono" TextWrapping="Wrap" Margin="0,0,0,4" />
+              <TextBlock Grid.Row="3" Classes="muted" Text="Source" Margin="0,0,14,4" />
+              <TextBlock Grid.Row="3" Grid.Column="1" x:Name="FactSource" TextWrapping="Wrap" Margin="0,0,0,4" />
+              <TextBlock Grid.Row="4" Classes="muted" Text="Pin" Margin="0,0,14,4" />
+              <TextBlock Grid.Row="4" Grid.Column="1" x:Name="FactPin" TextWrapping="Wrap" Margin="0,0,0,4" />
+            </Grid>
+            <WrapPanel>
+              <Button x:Name="ActOneButton" Classes="accent" Margin="0,0,8,8" Click="OnActOneClick">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                  <PathIcon Data="{StaticResource PkgIconInstall}" Width="14" Height="14" Foreground="White" />
+                  <TextBlock x:Name="ActOneText" Text="Upgrade" />
+                </StackPanel>
+              </Button>
+              <Button x:Name="PinOneButton" Margin="0,0,8,8" ToolTip.Tip="Hold this package back from upgrades">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                  <PathIcon Data="{StaticResource PkgIconPin}" Width="14" Height="14" />
+                  <TextBlock Text="Pin" />
+                </StackPanel>
+                <Button.Flyout>
+                  <MenuFlyout Placement="BottomEdgeAlignedLeft">
+                    <MenuItem x:Name="PinOneItem" Header="Pin (leave out of Upgrade all)" Tag="Pinning" Click="OnPinOneClick" />
+                    <MenuItem x:Name="BlockOneItem" Header="Pin and block all upgrades" Tag="Blocking" Click="OnPinOneClick" />
+                    <MenuItem x:Name="GateOneItem" Header="Pin to versions…" Tag="Gating" Click="OnPinOneClick" />
+                  </MenuFlyout>
+                </Button.Flyout>
+              </Button>
+              <Button x:Name="UnpinOneButton" Margin="0,0,8,8" Tag="None" Click="OnPinOneClick" ToolTip.Tip="Remove the pin">
+                <TextBlock Text="Unpin" />
+              </Button>
+            </WrapPanel>
+            <TextBlock x:Name="WorkMessage" TextWrapping="Wrap" IsVisible="False" />
+            <TextBlock x:Name="InfoHeader" Classes="header" Text="ABOUT THIS PACKAGE" Margin="2,4,0,0" />
+            <Border Classes="notes" Padding="12,10">
+              <SelectableTextBlock x:Name="DetailInfo" TextWrapping="Wrap" LineHeight="20" FontSize="12.5" />
+            </Border>
+          </StackPanel>
+        </ScrollViewer>
+      </Panel>
+    </Border>
+  </Grid>
+</UserControl>

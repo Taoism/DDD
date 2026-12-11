@@ -2,6 +2,7 @@
 
 A dark Windows tool that checks the drivers and BIOS on your PC, finds newer versions, shows
 **notes on what each update improves or fixes**, and can **download and install** them for you.
+If winget or Chocolatey is installed, DDD also lists the apps they manage and upgrades them.
 
 ![Updates: newer drivers with what they fix](screenshots/updates.png)
 
@@ -24,6 +25,12 @@ tool (`ddd-cli.exe`). Windows 10 1809 or later, x64. `SHA256SUMS.txt` lists the 
 SHA-1 from the file name for Update Catalog packages, the vendor's SHA-256 for Dell, HP and Lenovo, and a
 valid digital signature for every installer (`.exe`). Driver `.cab` packages are extracted.
 
+To keep the packages, pick a folder of your own with the **⋯** button next to **Open folder**
+(**Keep downloads in a folder…**). Each package goes into its own subfolder with a `<file>.sha256` checksum
+file (`sha256sum` format, so `sha256sum -c` checks it). A package that is already there and still matches its
+checksum file and the vendor's checksum is not downloaded again. The folder must be on a local drive and use
+plain characters, because the administrator install script reads it.
+
 **Install** (enabled once something downloaded and checked out) installs them:
 - driver packages with Windows' own `pnputil /add-driver … /install`, all in one run with a single
   administrator prompt; DDD first tries to create a System Restore point;
@@ -33,6 +40,29 @@ BIOS updates are only downloaded, never flashed by DDD: read the vendor's notes 
 (**Open folder**). Each line shows its state (Downloading 42% → Ready to install → Installed). If Windows ranks
 the driver it has the same or better, pnputil only adds the new one to the driver store; Device Manager can
 switch to it.
+
+## winget and Chocolatey
+
+When [winget](https://learn.microsoft.com/windows/package-manager/) or [Chocolatey](https://chocolatey.org/)
+is installed, DDD adds a tab for each one:
+
+- **Installed packages** with the newer version where there is one. Apps winget sees but didn't install
+  (no source) are listed as *Not from a source*.
+- **Upgrade all** / **Upgrade selected**, or select a line and **Upgrade**.
+- **Pins** (right-click, or **Pin** in the details pane), shown in the *Pin* column:
+  - *Pin*: left out of **Upgrade all**, but you can still upgrade it on its own (winget and Chocolatey)
+  - *Pin and block all upgrades*: never upgraded until you unpin it (winget `--blocking`)
+  - *Pin to versions…*: only versions such as `1.2.*` (winget `--version`); Upgrade all keeps to them
+  - **Unpin** removes the pin.
+- **Include pinned**: Upgrade all takes ordinary pins too, without removing them (winget names the package,
+  Chocolatey 2.3+ gets `--ignore-pinned`). Blocked packages and versions outside a version pin still stay.
+- **Search**: type in the box to filter the installed list, or press Enter (or **Search**) to look the text up
+  in the repository, then **Install** what you pick. Escape goes back to the installed list.
+- The details pane shows `winget show` / `choco info` (publisher, homepage, release notes), and after an
+  install or upgrade it shows the package manager's output.
+
+winget runs as you, and installers that need administrator rights ask for them. Chocolatey needs administrator
+rights: one prompt for the whole run (also for pinning and unpinning).
 
 ## Where it looks
 
@@ -64,6 +94,13 @@ is already current is marked Optional. Turn it off to recommend the highest vers
   ```
   ddd-cli scan [--all] [--json] [--html FILE] [--no-wu] [--no-catalog] [--no-nvidia] [--no-oem]
                [--no-bios] [--no-prefer] [--ms-drivers] [--studio] [--fresh]
+               [--download | --download-to DIR]
+  ddd-cli packages [--upgrades] [--winget|--choco]   what winget / Chocolatey installed, with newer versions
+  ddd-cli search TEXT [--winget|--choco]              search their repositories
+  ddd-cli upgrade (--all | ID...) [--include-pinned] [--winget|--choco]
+                                                      upgrade everything in both (or one), or the IDs named
+  ddd-cli pin ID... [--blocking | --version 1.2.*]    pin; --blocking / --version are winget only
+  ddd-cli unpin ID...
   ddd-cli devices
   ddd-cli system
   ddd-cli model dell|hp|lenovo ID     what a maker publishes for a model (system SKU / platform ID / machine type)

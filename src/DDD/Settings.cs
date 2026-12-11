@@ -15,6 +15,12 @@ public sealed class Settings
     public bool NvidiaStudio { get; set; }
     public bool ShowUpToDate { get; set; }
 
+    /// <summary>Package managers (winget, Chocolatey) whose "Upgrade all" also takes pinned packages.</summary>
+    public List<string> IncludePinned { get; set; } = [];
+
+    /// <summary>Where downloads are kept; null = a temporary folder (%TEMP%\DDD\downloads).</summary>
+    public string? DownloadFolder { get; set; }
+
     /// <summary>"System", "Dark" or "Light".</summary>
     public string Theme { get; set; } = "Dark";
 

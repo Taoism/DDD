@@ -1,5 +1,7 @@
 using System.Diagnostics;
+using Avalonia.Controls;
 using Avalonia.Interactivity;
+using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using DDD.Core;
 using DDD.Core.Install;
@@ -7,13 +9,18 @@ using DDD.Dialogs;
 
 namespace DDD;
 
-/// <summary>Download all / Install: packages go to %TEMP%\DDD\downloads, get checked, then installed.</summary>
+/// <summary>Download all / Install: packages go to %TEMP%\DDD\downloads or a chosen folder, get checked, then installed.</summary>
 public sealed partial class MainWindow
 {
     // by download URL, so a rescan keeps what was already downloaded
     private readonly Dictionary<string, DownloadItem> _downloads = new(StringComparer.OrdinalIgnoreCase);
     private CancellationTokenSource? _downloadCts;
     private bool _installing;
+
+    /// <summary>The chosen download folder when it is still usable, otherwise the temporary one.</summary>
+    private string DownloadRoot => KeepsDownloads ? _settings.DownloadFolder! : Downloader.DefaultFolder;
+
+    private bool KeepsDownloads => _settings.DownloadFolder != null && Downloader.CheckFolder(_settings.DownloadFolder) == null;
 
     private DownloadItem? DownloadFor(Finding f) =>
         f.DownloadUrl != null && _downloads.TryGetValue(f.DownloadUrl, out var item) ? item : null;
@@ -37,7 +44,8 @@ public sealed partial class MainWindow
         DownloadAllText.Text = _downloadCts != null ? "Downloading…" : toDownload > 0 ? $"Download all ({toDownload})" : "Download all";
         InstallButton.IsEnabled = !busy && toInstall > 0;
         InstallText.Text = _installing ? "Installing…" : toInstall > 0 ? $"Install ({toInstall})" : "Install";
-        OpenFolderButton.IsVisible = _downloads.Values.Any(d => d.Folder != null);
+        OpenFolderButton.IsVisible = _downloads.Values.Any(d => d.Folder != null)
+            || (KeepsDownloads && Directory.Exists(DownloadRoot));
     }
 
     private DownloadItem Track(Finding f)
@@ -90,7 +98,8 @@ public sealed partial class MainWindow
 
         _downloadCts = new CancellationTokenSource();
         UpdateDownloadButtons();
-        DownloadStatusText.Text = $"Downloading {items.Count} package(s) to {Downloader.DefaultFolder}";
+        string root = DownloadRoot;
+        DownloadStatusText.Text = $"Downloading {items.Count} package(s) to {root}";
         try
         {
             using var gate = new SemaphoreSlim(2);
@@ -99,7 +108,7 @@ public sealed partial class MainWindow
                 await gate.WaitAsync(_downloadCts.Token);
                 try
                 {
-                    await Task.Run(() => Downloader.RunAsync(item, Downloader.DefaultFolder, _downloadCts.Token), _downloadCts.Token);
+                    await Task.Run(() => Downloader.RunAsync(item, root, _downloadCts.Token), _downloadCts.Token);
                 }
                 finally
                 {
@@ -233,7 +242,48 @@ public sealed partial class MainWindow
 
     // ---------- folders ----------
 
-    private void OnOpenDownloadFolderClick(object? sender, RoutedEventArgs e) => OpenFolder(Downloader.DefaultFolder);
+    private void OnOpenDownloadFolderClick(object? sender, RoutedEventArgs e) => OpenFolder(DownloadRoot);
+
+    private async void OnChooseDownloadFolderClick(object? sender, RoutedEventArgs e)
+    {
+        var start = await StorageProvider.TryGetFolderFromPathAsync(_settings.DownloadFolder ?? Environment.GetFolderPath(Environment.SpecialFolder.UserProfile));
+        var picked = await StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions
+        {
+            Title = "Keep downloaded drivers in",
+            SuggestedStartLocation = start,
+        });
+        string? path = picked.Count > 0 ? picked[0].TryGetLocalPath() : null;
+        if (path == null)
+            return;
+        if (Downloader.CheckFolder(path) is { } problem)
+        {
+            await MessageBox.ShowAsync(this, problem, MessageKind.Warning, "Download folder");
+            return;
+        }
+        _settings.DownloadFolder = path;
+        _settings.Save();
+        UpdateDownloadFolderMenu();
+        DownloadStatusText.Text = "Downloads are kept in " + path;
+    }
+
+    private void OnUseTempFolderClick(object? sender, RoutedEventArgs e)
+    {
+        _settings.DownloadFolder = null;
+        _settings.Save();
+        UpdateDownloadFolderMenu();
+        DownloadStatusText.Text = "Downloads go to the temporary folder " + Downloader.DefaultFolder;
+    }
+
+    private void UpdateDownloadFolderMenu()
+    {
+        string root = DownloadRoot;
+        bool kept = KeepsDownloads;
+        DownloadFolderItem.Header = kept ? "Kept in: " + root : "Temporary folder: " + root;
+        UseTempFolderItem.IsChecked = !kept;
+        UseTempFolderItem.IsEnabled = kept;
+        DownloadAllButton.SetValue(ToolTip.TipProperty,
+            $"Download every update in the list into {root} and check it (checksum or digital signature); a SHA-256 file is written next to each download");
+    }
 
     private void OnOpenItemFolderClick(object? sender, RoutedEventArgs e)
     {
@@ -268,7 +318,8 @@ public sealed partial class MainWindow
         DownloadButton.IsEnabled = item is not { State: DownloadState.Downloading or DownloadState.Queued or DownloadState.Extracting or DownloadState.Installing };
         InstallOneButton.IsVisible = item is { CanInstall: true } && !_installing;
         FolderOneButton.IsVisible = item?.Folder != null;
-        string message = item == null ? "" : item.StatusText + (item.Message.Length > 0 ? " – " + item.Message : "");
+        string message = item == null ? "" : item.StatusText + (item.Message.Length > 0 ? " – " + item.Message : "")
+            + (item.Sha256.Length > 0 ? "\nSHA-256 " + item.Sha256 : "");
         DownloadMessage.Text = message;
         DownloadMessage.IsVisible = message.Length > 0;
         DownloadMessage.Foreground = new FindingRow(f, item).DownloadBrush;

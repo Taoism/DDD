@@ -46,6 +46,9 @@ public sealed class DownloadItem(Finding finding)
     /// <summary>Who signed the installer (.exe), when it is signed.</summary>
     public string Signer { get; internal set; } = "";
 
+    /// <summary>SHA-256 of the downloaded file (also written next to it as &lt;file&gt;.sha256).</summary>
+    public string Sha256 { get; internal set; } = "";
+
     public bool IsCab => DriverFolder != null;
 
     public bool CanInstall => State == DownloadState.Ready && Finding.Kind != UpdateKind.Bios;

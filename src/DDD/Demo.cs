@@ -153,4 +153,46 @@ internal static class Demo
         AvailableVersion = version,
         Notes = $"The newest driver for this device is {version}; the installed one is the same.",
     };
+
+    /// <summary>Made-up installed packages for the winget and Chocolatey tabs.</summary>
+    public static List<DDD.Core.Packages.PackageInfo> Packages(string manager) => manager == DDD.Core.Packages.WingetManager.ManagerName
+        ?
+        [
+            Pkg(manager, "7-Zip 26.00 (x64)", "7zip.7zip", "26.00", "26.01"),
+            Pkg(manager, "Mozilla Firefox (x64 en-US)", "Mozilla.Firefox", "148.0", "149.0.1"),
+            Pkg(manager, "Notepad++ (64-bit x64)", "Notepad++.Notepad++", "8.9.1", ""),
+            Pkg(manager, "PowerShell 7-x64", "Microsoft.PowerShell", "7.6.2", "7.7.0"),
+            Pkg(manager, "VLC media player", "VideoLAN.VLC", "3.0.23", ""),
+            Pkg(manager, "Git", "Git.Git", "2.53.0", "2.54.0", pin: DDD.Core.Packages.PinKind.Pinning),
+            Pkg(manager, "Python 3.13", "Python.Python.3.13", "3.13.9", "3.13.11", pin: DDD.Core.Packages.PinKind.Gating, pinnedVersion: "3.13.*"),
+            Pkg(manager, "TreeSize Free", "JAMSoftware.TreeSize.Free", "9.5.1", "9.6.0", pin: DDD.Core.Packages.PinKind.Blocking),
+            Pkg(manager, "Example Game Launcher", @"ARP\Machine\X64\Example Launcher", "4.2", "", source: ""),
+        ]
+        :
+        [
+            Pkg(manager, "chocolatey", "chocolatey", "2.7.0", "2.7.2", source: "chocolatey"),
+            Pkg(manager, "ffmpeg", "ffmpeg", "8.0.1", "", source: "chocolatey"),
+            Pkg(manager, "nodejs-lts", "nodejs-lts", "24.11.0", "24.12.0", source: "chocolatey", pin: DDD.Core.Packages.PinKind.Pinning, pinnedVersion: "24.11.0"),
+            Pkg(manager, "python3", "python3", "3.14.1", "", source: "chocolatey"),
+        ];
+
+    public static List<DDD.Core.Packages.PackageInfo> Search(string manager, string query) =>
+    [
+        Pkg(manager, query + " (example)", "Example." + query, "1.0.0", "", search: true),
+        Pkg(manager, query + " Portable (example)", "Example." + query + ".Portable", "1.0.0", "", search: true),
+    ];
+
+    private static DDD.Core.Packages.PackageInfo Pkg(string manager, string name, string id, string version, string available,
+        DDD.Core.Packages.PinKind pin = DDD.Core.Packages.PinKind.None, string source = "winget", bool search = false, string pinnedVersion = "") => new()
+    {
+        Manager = manager,
+        Name = name,
+        Id = id,
+        Version = version,
+        Available = available,
+        Source = source,
+        Pin = pin,
+        PinnedVersion = pinnedVersion,
+        FromSearch = search,
+    };
 }

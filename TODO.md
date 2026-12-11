@@ -11,6 +11,15 @@
   .cab extracted and installed with pnputil in one elevated script (restore point first), vendor .exe installers run in turn; BIOS download-only
 - ddd-cli scan --download
 
-## Ideas
+## Done (0.3.0, unreleased)
+- Keep downloads in a folder of your own (GUI ⋯ menu, `--download-to DIR`): `<file>.sha256` next to each
+  package, a package that still matches is not downloaded again; folder checked for cmd-safe characters
+- winget and Chocolatey tabs (only when installed): installed packages with upgrades and pins, search the
+  repository, install / upgrade (winget as the user, Chocolatey with one administrator prompt), `winget show` /
+  `choco info` in the details pane; `ddd-cli packages`, `ddd-cli search`
+- Pins: pin / block / pin to versions (1.2.*) / unpin from the package tabs (winget; Chocolatey: pin/unpin),
+  Pin column, "Include pinned" for Upgrade all (winget explicit targeting, choco --ignore-pinned);
+  `ddd-cli upgrade --all|ID... [--include-pinned]`, `ddd-cli pin|unpin`; two-word table headers ("Pin type") read whole
+
+## Next
 - AMD Radeon and Intel Arc/UHD drivers straight from the vendors (Intel's catalog entries lag the Intel site)
-- Optional: download to a folder with SHA-256 check

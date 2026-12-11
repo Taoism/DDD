@@ -49,6 +49,8 @@ public sealed partial class MainWindow : Window
         StudioCheck.IsChecked = settings.NvidiaStudio;
         ShowUpToDateCheck.IsChecked = settings.ShowUpToDate;
         UpdateThemeMenu();
+        UpdateDownloadFolderMenu();
+        AddPackageTabs();
         RestorePlacement();
     }
 
@@ -479,4 +481,32 @@ public sealed partial class MainWindow : Window
     }
 
     private async void OnAboutClick(object? sender, RoutedEventArgs e) => await new AboutDialog().ShowDialog<bool>(this);
+
+    // ---------- winget / Chocolatey tabs ----------
+
+    /// <summary>A tab per package manager that is installed on this PC (both in the demo).</summary>
+    private void AddPackageTabs()
+    {
+        foreach (var manager in DDD.Core.Packages.PackageManager.All.Where(m => _demo || m.IsInstalled))
+        {
+            var view = new PackagesView(manager, _demo, _settings);
+            var tab = new TabItem { Header = manager.Name, Content = view };
+            view.Changed += (_, _) => tab.Header = view.UpgradeCount > 0 ? $"{manager.Name} ({view.UpgradeCount})" : manager.Name;
+            Tabs.Items.Add(tab);
+        }
+    }
+
+    private async void OnTabChanged(object? sender, SelectionChangedEventArgs e)
+    {
+        if (!ReferenceEquals(e.Source, Tabs))
+            return; // a grid's selection inside a tab
+        var view = (Tabs.SelectedItem as TabItem)?.Content as PackagesView;
+        // package tabs have their own details pane
+        Grid.SetColumnSpan(Tabs, view != null ? 3 : 1);
+        DetailSplitter.IsVisible = view == null;
+        DetailBorder.IsVisible = view == null;
+        GridFilters.IsVisible = view == null; // the package tabs filter in their own toolbar
+        if (view != null)
+            await view.EnsureLoadedAsync();
+    }
 }

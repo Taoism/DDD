@@ -119,4 +119,47 @@ public class InstallTests
     [InlineData(null, false)]
     public void Sha256_values_are_recognised(string? value, bool expected) =>
         Assert.Equal(expected, OemDriverSource.Sha256OrNull(value) != null);
+
+    [Theory]
+    [InlineData(@"D:\Drivers", true)]
+    [InlineData(@"C:\Users\x\My Drivers (2026) & more", true)]
+    [InlineData("Drivers", false)]
+    [InlineData(@"\\server\share\drivers", false)]
+    [InlineData(@"D:\100% drivers", false)]
+    [InlineData(@"D:\Treiber für PC", false)]
+    [InlineData(@"D:\wow!", false)]
+    [InlineData(null, false)]
+    public void Download_folders_must_suit_the_install_script(string? folder, bool ok) =>
+        Assert.Equal(ok, Downloader.CheckFolder(folder) == null);
+
+    [Fact]
+    public async Task Checksum_file_lets_a_kept_download_be_reused()
+    {
+        string folder = Path.Combine(Path.GetTempPath(), "ddd-reuse-test-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(folder);
+        string file = Path.Combine(folder, "a.cab");
+        try
+        {
+            await File.WriteAllTextAsync(file, "driver bytes");
+            string sha = Convert.ToHexString(SHA256.HashData("driver bytes"u8));
+            var f = F("https://dell.com/a.cab", sha);
+
+            Assert.Null(await Downloader.ReusableHashAsync(file, f, Downloader.PackageKind.Cab, CancellationToken.None)); // no checksum file yet
+
+            await Downloader.WriteChecksumFileAsync(file, sha, CancellationToken.None);
+            Assert.Equal($"{sha.ToLowerInvariant()} *a.cab\n", await File.ReadAllTextAsync(Downloader.ChecksumFile(file)));
+            Assert.Equal(sha, Downloader.ReadChecksumFile(file));
+            Assert.Equal(sha, await Downloader.ReusableHashAsync(file, f, Downloader.PackageKind.Cab, CancellationToken.None));
+
+            // a vendor checksum that no longer matches (a newer package under the same name) means download again
+            Assert.Null(await Downloader.ReusableHashAsync(file, F("https://dell.com/a.cab", new string('1', 64)), Downloader.PackageKind.Cab, CancellationToken.None));
+
+            await File.WriteAllTextAsync(file, "changed bytes");
+            Assert.Null(await Downloader.ReusableHashAsync(file, f, Downloader.PackageKind.Cab, CancellationToken.None));
+        }
+        finally
+        {
+            Directory.Delete(folder, recursive: true);
+        }
+    }
 }
